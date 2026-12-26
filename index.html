@@ -69,7 +69,8 @@ header .go,.main{background:var(--wool);color:#fff;border-color:var(--wool)}head
 i.sw{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid #0004;vertical-align:-2px;margin-right:5px}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .main{grid-column:1/-1;min-height:60px;font-size:20px}
-#bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}#bar b{display:block;height:100%;background:var(--wool)}
+#done{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}#pct{font-size:18px;font-weight:600;color:var(--mark);font-variant-numeric:tabular-nums}#cnt{flex:1 0 100%}
+#bar{flex:1 1 60px;height:10px;border-radius:5px;background:var(--line);overflow:hidden}#bar b{display:block;height:100%;background:var(--wool)}
 #toast{position:fixed;left:50%;top:128px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:5;max-width:90vw}
 dialog{border:0;border-radius:16px;padding:0;width:min(960px,calc(100vw - 20px));max-height:calc(100% - 20px);background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#15191eb0}
@@ -92,15 +93,16 @@ fieldset{border:0;padding:0;margin:0;display:flex;gap:4px 20px;flex-wrap:wrap}
  body{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 380px}header{grid-column:1/-1;padding-inline:24px}
  #now{border-top:0;border-left:1px solid var(--line);padding:24px;gap:18px}.big{font-size:72px}#strip{height:96px}.main{min-height:76px;font-size:24px}
 }
-@media(max-width:899px){#runs{flex-wrap:nowrap;overflow-x:auto}#sum{display:none}#tools button{padding:0 10px}}
+.blk button{touch-action:manipulation}
+@media(max-width:899px){#runs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}#runs>*{min-width:42px;height:46px;line-height:44px;font-size:19px}#rows .blk{gap:6px}#rows .blk>*{min-width:38px;height:40px;line-height:38px}#sum{display:none}#tools button{padding:0 10px}}
 @media(min-width:900px){#bigv{display:none}}
 @media(max-width:899px){
  header{padding-block:8px}header button{min-height:40px}#strip{display:none}
- #now{gap:6px;padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}.big{font-size:30px}#rowInfo{font-size:14px}#prog{display:none}
+ #now{gap:6px;padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}.big{font-size:30px}#rowInfo{font-size:14px}#cnt{display:none}#pct{font-size:16px}
  .btns{grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}.btns button{grid-column:span 3!important;padding:0 2px;font-size:13px;min-height:42px}
  .btns #one,.btns #run,.btns #rowDone{grid-column:span 4!important;min-height:54px;font-size:15px;line-height:1.2}.btns #one{font-size:17px}
  body.bigv{grid-template-rows:minmax(0,1fr) auto}
- .bigv header,.bigv #now .row,.bigv #now #bar,.bigv #undo~button{display:none}
+ .bigv header,.bigv #now .row,.bigv #done,.bigv #undo~button{display:none}
  .bigv #undo{grid-column:1/-1!important;min-height:38px}
 }
 @media(max-width:899px) and (max-height:520px) and (orientation:landscape){body{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 330px}header{grid-column:1/-1}#now{border-top:0;border-left:1px solid var(--line)}body.bigv{grid-template-rows:minmax(0,1fr)}}
@@ -132,7 +134,7 @@ fieldset{border:0;padding:0;margin:0;display:flex;gap:4px 20px;flex-wrap:wrap}
   <button id="run"></button><button id="rowDone">이 단 완료</button>
   <button id="undo">되돌리기</button><button id="allRows">모든 단 숫자</button><button id="dim" aria-pressed="false">이 단만 밝게</button><button id="edit" aria-pressed="false">칠하기</button>
  </div>
- <div><div id="bar"><b></b></div><div class="muted" id="prog"></div></div>
+ <div id="done" role="group" aria-label="얼마나 떴는지"><div id="bar"><b></b></div><b id="pct"></b><span class="muted" id="prog"></span><span class="muted" id="cnt"></span></div>
 </section>
 <div id="toast" role="status" hidden></div>
 
@@ -314,14 +316,14 @@ const draw=()=>{drawChart();drawStrip();const l=loc(P.pos),end=P.pos>=total(),R=
  drawRuns(l,end);const hw=howNow();$('howB').hidden=!DK();$('howB').textContent=hw[1];$('howB').className=hw[0]==='knit'?'':'hot';$('one').textContent=`1${U()} 떴어요`;
  $('run').textContent=R[0]?`이 색 끝까지 (${R[0].n}${U()})`:'이 색 끝까지';
  for(const b of['one','run','rowDone'])$(b).disabled=end;$('undo').disabled=!hist.length&&!all[back[P.id]];const S=sib(P);$('pg').hidden=S.length<2||paint>=0;$('pga').textContent=`${S.indexOf(P)+1}/${S.length}쪽 전체 보기`;$('pgp').disabled=!near(-1);$('pgn').disabled=!near(1);
- const pc=P.pos/total()*100;$('bar').firstChild.style.width=pc+'%';$('prog').textContent=`전체 ${P.pos.toLocaleString()} / ${total().toLocaleString()}${U()} · ${pc===100?100:Math.floor(pc*10)/10}%`};
+ const p1=(a,b)=>(a>=b?100:Math.floor(a/b*1000)/10)+'%',A=S.reduce((s,q)=>s+q.pos,0),B=S.reduce((s,q)=>s+q.w*q.h*q.rep,0);$('bar').firstChild.style.width=A/B*100+'%';$('pct').textContent=p1(A,B);$('prog').textContent=S.length>1?`${S.indexOf(P)+1}쪽 ${p1(P.pos,total())}`:'';$('cnt').textContent=`${A.toLocaleString()} / ${B.toLocaleString()}${U()}`};
 const paintBlk=(b,r,rtl)=>{const p=P.pal[fc(r.c,rtl)]||{c:"#888888",n:""},n=parseInt(p.c.slice(1),16);b.textContent=r.n;b.style.background=p.c;b.style.color=(n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>140?"#1a1012":"#fff";b.title=DK()?`겉뜨기 ${p.n} ${r.n}쌍`:`${p.n} ${r.n}코`;b.setAttribute("aria-label",b.title);return b};
 const drawRuns=(l,end)=>{const box=$("runs"),R=end?[]:rowRuns(l.r),base=P.pos-l.s;let on=null;
- box.replaceChildren(...R.map(r=>{const b=paintBlk(el("button"),r,l.rtl);if(r.s+r.n<=l.s)b.className="done";else if(r.s<=l.s){b.className="on";on=b}b.onclick=()=>go(base+r.s+r.n);return b}));
+ box.replaceChildren(...R.map(r=>{const b=paintBlk(el("button"),r,l.rtl);if(r.s+r.n<=l.s)b.className="done";else if(r.s<=l.s){b.className="on";on=b}b.onclick=()=>go(base+r.s+(r.s+r.n<=l.s?0:r.n));return b}));
  if(on)box.scrollLeft=on.offsetLeft-box.clientWidth/3;
  const N=end?[]:runs(),nm=r=>`${P.pal[r.c]?.n||""} ${r.n}코`;$("say").className=DK()&&N[0]?"dk":"";if(DK()&&N[0]){const k=fc(N[0].c,l.rtl),bt=(t,i,g)=>{const b=el("button",t+" ");b.append(sw(P.pal[i].c),P.pal[i].n);b.onclick=()=>showHow(g);b.setAttribute("aria-label",`${t} ${P.pal[i].n}. 뜨는 법 보기`);return b};$("say").replaceChildren(bt("겉뜨기",k,"knit"),bt("안뜨기",1-k,"purl"),el("span",`× ${N[0].n}쌍`))}else $("say").textContent=N[0]?`지금 ${nm(N[0])}`+(N[1]?` → 다음 ${nm(N[1])}`:" → 이 단 끝"):"";
  const T={};R.forEach(r=>{const c=fc(r.c,l.rtl);T[c]=(T[c]||0)+r.n});$("sum").textContent=end?"":(DK()?"숫자 색 = 겉뜨기 색 · 합계: ":"이 단 합계: ")+Object.entries(T).map(([c,n])=>`${P.pal[c]?.n||""} ${n}${U()}`).join(", ")};
-const showRows=()=>{$("lstT").textContent=(DK()?"숫자는 이어서 뜰 쌍 수, 색은 겉뜨기 색이에요. 안뜨기는 나머지 색으로 떠요.":"숫자는 이어서 뜰 코 수예요.")+" 왼쪽 숫자부터 뜨는 순서대로 적혀 있어요. 단 번호를 누르면 그 단으로 가요.";const l=loc(P.pos),base=l.round*P.w*P.h;$("rows").replaceChildren(...Array.from({length:P.h},(_,r)=>{const s=el("section"),b=el("button",`${isRtl(r)?"←":"→"} ${r+1}단`),d=el("div");d.className="blk";d.append(...rowRuns(r).map(x=>paintBlk(el("span"),x,isRtl(r))));if(r===l.r)s.className="on";b.onclick=()=>{$("lst").close();go(base+r*P.w)};s.append(b,d);return s}));$("lst").showModal();$("rows").querySelector(".on")?.scrollIntoView({block:"center"})};
+const showRows=()=>{$("lstT").textContent=(DK()?"숫자는 이어서 뜰 쌍 수, 색은 겉뜨기 색이에요. 안뜨기는 나머지 색으로 떠요.":"숫자는 이어서 뜰 코 수예요.")+" 왼쪽 숫자부터 뜨는 순서대로 적혀 있어요. 단 번호나 숫자를 누르면 그 자리로 가요.";const l=loc(P.pos),base=l.round*P.w*P.h;$("rows").replaceChildren(...Array.from({length:P.h},(_,r)=>{const s=el("section"),b=el("button",`${isRtl(r)?"←":"→"} ${r+1}단`),d=el("div");d.className="blk";d.append(...rowRuns(r).map(x=>{const q=paintBlk(el("button"),x,isRtl(r));q.onclick=()=>{$("lst").close();go(base+r*P.w+x.s)};return q}));if(r===l.r)s.className="on";b.onclick=()=>{$("lst").close();go(base+r*P.w)};s.append(b,d);return s}));$("lst").showModal();$("rows").querySelector(".on")?.scrollIntoView({block:"center"})};
 /* ---------- 더블니팅 ---------- */
 const DK=()=>P.pal.length===2&&P.dk!==false,U=()=>DK()?'쌍':'코';
 const fc=(c,rtl)=>DK()&&!rtl&&c<2?1-c:c; /* 뒷면을 보고 뜨는 단은 색이 반대 */
